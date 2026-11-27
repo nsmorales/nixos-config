@@ -11,9 +11,13 @@ in
     ./hardware-configuration.nix
     ../../modules/shared
     ../../modules/nixos/mouseless.nix
+    ../../modules/nixos/zig.nix
     # disk-config.nix is used only during fresh installs via the install script (disko).
     # Do not import it here — it conflicts with hardware-configuration.nix on running systems.
   ];
+
+  # Toggleable dev tools (modules/nixos/zig.nix)
+  devtools.zig.enable = true;
 
   # Use the systemd-boot EFI boot loader.
   # Hardware modules (initrd, filesystems) are owned by hardware-configuration.nix

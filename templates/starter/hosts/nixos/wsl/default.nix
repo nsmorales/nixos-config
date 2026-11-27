@@ -6,7 +6,11 @@ in
 {
   imports = [
     ../../../modules/shared
+    ../../../modules/nixos/zig.nix
   ];
+
+  # Toggleable dev tools (modules/nixos/zig.nix)
+  devtools.zig.enable = true;
 
   # WSL-specific configuration
   wsl = {
