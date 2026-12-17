@@ -47,6 +47,7 @@ shared-packages ++ [
   # System utilities
   inotify-tools # inotifywait, inotifywatch
   sqlite
+  esptool # Flash/erase ESP32 boards (Phosphor firmware asset packs)
   # AMD GPU — RADV (Mesa Vulkan driver) is enabled by default via hardware.graphics
 
   # Browsers
