@@ -33,6 +33,19 @@ in
   # Puerto Rico (Atlantic Standard Time, UTC-4, no DST)
   time.timeZone = "America/Puerto_Rico";
 
+  # Must match the flake output nixosConfigurations.nixos-wsl so that
+  # `nixos-rebuild switch --flake .` targets this machine automatically.
+  networking.hostName = "nixos-wsl";
+
+  # Pre-flight guard: refuse to activate this WSL configuration on bare metal.
+  system.activationScripts.preventBareMetal.text = ''
+    if ! grep -qi "microsoft" /proc/version; then
+      echo "ERROR: Refusing to activate the WSL configuration on bare metal!"
+      echo "       Use 'nixos-rebuild switch --flake .' (hostname nixos-desktop) instead."
+      exit 1
+    fi
+  '';
+
   # Nix settings (caches, keys, features, users) are defined in modules/shared
 
   # No bootloader — Windows handles booting

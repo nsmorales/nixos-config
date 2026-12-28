@@ -37,9 +37,22 @@ in
   time.timeZone = "America/New_York";
 
   networking = {
-    hostName = "nixos";
+    # Must match the flake output nixosConfigurations.nixos-desktop so that
+    # `nixos-rebuild switch --flake .` targets this machine automatically.
+    hostName = "nixos-desktop";
     networkmanager.enable = true;
   };
+
+  # Pre-flight guard: this is a bare-metal configuration (systemd-boot, real
+  # disks, greetd, ...). Refuse to activate it inside WSL — e.g. when a
+  # rebuild accidentally targets the wrong flake output.
+  system.activationScripts.preventWsl.text = ''
+    if grep -qi "microsoft" /proc/version; then
+      echo "ERROR: Refusing to activate the bare-metal configuration inside WSL!"
+      echo "       Use 'nixos-rebuild switch --flake .#nixos-wsl' instead."
+      exit 1
+    fi
+  '';
 
   # Nix settings (caches, keys, features, users) are defined in modules/shared
   nix = {

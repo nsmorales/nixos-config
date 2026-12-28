@@ -80,6 +80,25 @@
         "check-keys" = mkApp "check-keys" system;
         "rollback" = mkApp "rollback" system;
       };
+      # Generic NixOS host used for both platform targets (fresh installs via
+      # disko) and named host outputs below.
+      mkNixosHost = system: nixpkgs.lib.nixosSystem {
+        inherit system;
+        specialArgs = { inherit inputs; };
+        modules = [
+          disko.nixosModules.disko
+          { nixpkgs.overlays = [ nur.overlays.default ]; }
+          home-manager.nixosModules.home-manager
+          {
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              users.${user} = import ./modules/nixos/home-manager.nix;
+            };
+          }
+          ./hosts/nixos
+        ];
+      };
     in
     {
       devShells = forAllSystems devShell;
@@ -113,29 +132,18 @@
       nixosConfigurations =
 
         # Platform-based generic configuration (fresh installs)
-        nixpkgs.lib.genAttrs linuxSystems
-          (system: nixpkgs.lib.nixosSystem {
-            inherit system;
-            specialArgs = { inherit inputs; };
-            modules = [
-              disko.nixosModules.disko
-              { nixpkgs.overlays = [ nur.overlays.default ]; }
-              home-manager.nixosModules.home-manager
-              {
-                home-manager = {
-                  useGlobalPkgs = true;
-                  useUserPackages = true;
-                  users.${user} = import ./modules/nixos/home-manager.nix;
-                };
-              }
-              ./hosts/nixos
-            ];
-          })
+        nixpkgs.lib.genAttrs linuxSystems mkNixosHost
 
-        # Named host configurations
+        # Named host configurations. Each name must match the
+        # networking.hostName set in the corresponding host module, so that
+        # `nixos-rebuild switch --flake .` automatically selects the right
+        # target for whichever machine you are on.
         // {
+          # Bare-metal desktop
+          nixos-desktop = mkNixosHost "x86_64-linux";
+
           # WSL (Windows Subsystem for Linux)
-          wsl = nixpkgs.lib.nixosSystem {
+          nixos-wsl = nixpkgs.lib.nixosSystem {
             system = "x86_64-linux";
             specialArgs = { inherit inputs; };
             modules = [

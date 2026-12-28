@@ -33,22 +33,36 @@ if [ -n "$HOST" ]; then
   FLAKE_TARGET="$HOST"
   echo -e "${YELLOW}Building for named host: $HOST${NC}"
 else
-  # Default behavior: detect system architecture
+  # Detect system architecture as fallback target (fresh installs)
   SYSTEM=$(uname -m)
   
   case "$SYSTEM" in
     x86_64)
-      FLAKE_TARGET="x86_64-linux"
+      DEFAULT_TARGET="x86_64-linux"
       ;;
     aarch64)
-      FLAKE_TARGET="aarch64-linux"
+      DEFAULT_TARGET="aarch64-linux"
       ;;
     *)
       echo -e "${RED}Unsupported architecture: $SYSTEM${NC}"
       exit 1
       ;;
   esac
-  echo -e "${YELLOW}Building for platform: $FLAKE_TARGET${NC}"
+
+  # Default: prefer this machine's hostname when the flake defines a matching
+  # host output (e.g. nixos-desktop, nixos-wsl), so the right configuration is
+  # always built no matter which machine you are on.
+  FLAKE_TARGET="$DEFAULT_TARGET"
+  CURRENT_HOST=$(cat /etc/hostname 2>/dev/null || hostname 2>/dev/null)
+  if [ -n "$CURRENT_HOST" ]; then
+    HOSTS=$(nix eval --json .#nixosConfigurations --apply 'builtins.attrNames' 2>/dev/null)
+    if printf '%s' "$HOSTS" | grep -q "\"$CURRENT_HOST\""; then
+      FLAKE_TARGET="$CURRENT_HOST"
+      echo -e "${YELLOW}Building for host: $FLAKE_TARGET${NC}"
+    else
+      echo -e "${YELLOW}No flake host matches hostname '$CURRENT_HOST', building for platform: $FLAKE_TARGET${NC}"
+    fi
+  fi
 fi
 
 echo -e "${YELLOW}Starting...${NC}"
